@@ -201,16 +201,15 @@ async function joinRoom(){
 
     if(error) throw error;
 
-    const {data:rooms,error:findError} = await db
-      .from("game_rooms")
-      .select("id")
-      .eq("room_code",code)
-      .limit(1);
+    const {data:foundRoom,error:findError} = await db.rpc(
+  "get_room_id_by_code",
+  {p_room_code:code}
+);
 
-    if(findError) throw findError;
-    if(!rooms || !rooms.length) throw new Error("Room not found.");
+if(findError) throw findError;
+if(!foundRoom) throw new Error("Room not found.");
 
-    roomId = rooms[0].id;
+roomId = foundRoom;
     await enterGame();
   }catch(e){
     status(e.message);
