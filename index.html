@@ -113,7 +113,7 @@ NAME • PLACE • ANIMAL • FOOD • THINGS
 <input id="thingsAnswer">
   
 
-<button onclick="submitAnswers()">SUBMIT</button>
+<button type="button" onclick="submitAnswers()">SUBMIT ANSWERS</button>
 <button class="danger hidden" id="stopButton"
 onclick="stopRound()">STOP FOR EVERYONE</button>
 </div>
@@ -364,28 +364,38 @@ async function stopRound(){
 }
 
 async function submitAnswers(){
-  const round = gameState.latest_round;
-  if(!round) return;
-
-  const answers = {
-    name:document.getElementById("nameAnswer").value.trim(),
-    place:document.getElementById("placeAnswer").value.trim(),
-    animal:document.getElementById("animalAnswer").value.trim(),
-    food:document.getElementById("foodAnswer").value.trim()
-  };
-
   try{
-    const {error} = await db.rpc("submit_game_answers",{
+    status("Submitting your answers...");
+
+    if(!gameState || !gameState.latest_round){
+      throw new Error("No active round found.");
+    }
+
+    const round = gameState.latest_round;
+
+    const answers = {
+      name:document.getElementById("nameAnswer").value.trim(),
+      place:document.getElementById("placeAnswer").value.trim(),
+      animal:document.getElementById("animalAnswer").value.trim(),
+      food:document.getElementById("foodAnswer").value.trim(),
+      thing:document.getElementById("thingAnswer").value.trim()
+    };
+
+    const {data,error} = await db.rpc("submit_game_answers",{
       p_room_id:roomId,
       p_round_id:round.id,
       p_answers:answers
     });
+
     if(error) throw error;
 
-    status("Your answers have been submitted!");
+    status("Answers submitted successfully!");
     await refreshGame();
-  }catch(e){status(e.message);}
-}
+
+  }catch(e){
+    status("Submit error: " + e.message);
+  }
+  }
 
 async function scoreRound(){
   const round = gameState.latest_round;
