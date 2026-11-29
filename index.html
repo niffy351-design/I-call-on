@@ -1,163 +1,414 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>I Call On</title>
+<title>I Call On Game</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101b18;color:white;font-family:Arial,sans-serif;padding:20px}
-header{text-align:center;padding:20px 0}
-h1{font-size:36px;color:#b8f36b;margin:5px}
-.subtitle{color:#b7c5bd}
-.panel{background:#1c2c26;border:1px solid #35483e;border-radius:18px;padding:18px;margin:16px 0}
-input{width:100%;padding:15px;border-radius:10px;border:1px solid #60746a;background:#101b18;color:white;font-size:16px;margin:8px 0}
-button{border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:bold;cursor:pointer}
-.primary{background:#b8f36b;color:#142018;width:100%;margin:6px 0}
-.secondary{background:#34483e;color:white;width:100%;margin:6px 0}
-.danger{background:#e44e58;color:white;width:100%;margin:8px 0}
+body{
+  margin:0;padding:18px;
+  background:#101827;color:white;
+  font-family:Arial,sans-serif
+}
+main{max-width:600px;margin:auto}
+h1{text-align:center;color:#64e6bd;font-size:38px}
+h2{color:#64e6bd}
+.card{
+  background:#1d2b40;
+  padding:17px;border-radius:14px;
+  margin:14px 0
+}
+input{
+  width:100%;padding:13px;
+  margin:7px 0;border:0;
+  border-radius:8px;font-size:16px
+}
+button{
+  padding:13px;border:0;
+  border-radius:9px;
+  background:#64e6bd;color:#102033;
+  font-weight:bold;font-size:15px;
+  margin:5px;cursor:pointer
+}
+.secondary{background:#344861;color:white}
+.danger{background:#ed6262;color:white}
 .hidden{display:none}
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:12px}
-.letter{background:#34483e;color:white;padding:12px 0}
-.letter:disabled{opacity:.3}
-.category{margin:12px 0}
-.category label{display:block;color:#b8f36b;font-weight:bold;margin-bottom:5px}
-#status{color:#b8f36b;text-align:center;font-weight:bold}
-.score{display:flex;justify-content:space-between;padding:10px;border-bottom:1px solid #405148}
-.small{font-size:13px;color:#b7c5bd}
+#status{color:#ffe18a}
+.letters{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:5px
+}
+.letters button{margin:0;padding:11px 3px}
+.used{background:#465263;color:#aaa}
+.player{
+  display:flex;justify-content:space-between;
+  padding:9px;border-bottom:1px solid #40516a
+}
 </style>
 </head>
-<body>
-<header>
-<h1>I CALL ON</h1>
-<div class="subtitle">Think fast. Call your letter. Score points!</div>
-</header>
 
-<section id="home" class="panel">
-<h2>Create a game</h2>
-<input id="playerName" placeholder="Enter your name">
-<button class="primary" onclick="createGame()">CREATE GAME</button>
-<h3>Join a game</h3>
-<input id="roomInput" placeholder="Enter room code">
-<button class="secondary" onclick="joinGame()">JOIN GAME</button>
-<p class="small">This preview currently runs on one device. Online rooms are not connected yet.</p>
+<body>
+<main>
+
+<h1>I CALL ON</h1>
+<p style="text-align:center">
+NAME • PLACE • ANIMAL • FOOD
+</p>
+
+<p id="status">Welcome to I Call On!</p>
+
+<section id="lobby" class="card">
+<h2>Enter the game</h2>
+
+<input id="playerName" placeholder="Your name">
+
+<button onclick="createRoom()">CREATE ROOM</button>
+
+<hr>
+
+<input id="roomCode" placeholder="Enter room code">
+
+<button onclick="joinRoom()">JOIN ROOM</button>
 </section>
 
 <section id="game" class="hidden">
-<div class="panel">
-<div class="small">ROOM CODE</div>
-<h2 id="roomCode">----</h2>
-<div id="status">Waiting for a letter</div>
+
+<div class="card">
+<h2>Room: <span id="code"></span></h2>
+<p id="turn"></p>
+<h2 id="letterDisplay">Waiting for a letter</h2>
 </div>
 
-<div class="panel">
-<h3>Choose a letter (A–Z)</h3>
-<div id="letters" class="grid"></div>
-<p class="small">You have 15 seconds to choose a letter.</p>
-<div id="callTimer">15</div>
+<div class="card">
+<h2>Players and scores</h2>
+<div id="players"></div>
 </div>
 
-<div class="panel">
-<h3 id="roundTitle">Answer the categories</h3>
-<div class="category"><label>Name</label><input id="nameAnswer" placeholder="A name"></div>
-<div class="category"><label>Place</label><input id="placeAnswer" placeholder="A place"></div>
-<div class="category"><label>Animal</label><input id="animalAnswer" placeholder="An animal"></div>
-<div class="category"><label>Food</label><input id="foodAnswer" placeholder="A food"></div>
-<button class="danger" onclick="stopRound()">STOP EVERYONE</button>
-<p class="small">STOP ends this round on this device in the preview.</p>
-<button class="primary" onclick="submitAnswers()">SUBMIT ANSWERS</button>
+<div class="card" id="letterPanel">
+<h2>Choose a letter</h2>
+<div class="letters" id="letters"></div>
 </div>
 
-<div class="panel">
-<h3>Leaderboard</h3>
-<div id="leaderboard"></div>
+<div class="card hidden" id="answerPanel">
+<h2>Submit your answers</h2>
+<p>Letter: <strong id="answerLetter"></strong></p>
+
+<label>Name</label>
+<input id="nameAnswer">
+
+<label>Place</label>
+<input id="placeAnswer">
+
+<label>Animal</label>
+<input id="animalAnswer">
+
+<label>Food</label>
+<input id="foodAnswer">
+
+<button onclick="submitAnswers()">SUBMIT</button>
+<button class="danger hidden" id="stopButton"
+onclick="stopRound()">STOP FOR EVERYONE</button>
 </div>
-<button class="secondary" onclick="nextRound()">NEXT ROUND</button>
-<button class="secondary" onclick="location.reload()">BACK TO HOME</button>
+
+<div class="card hidden" id="scoringPanel">
+<h2>Round stopped!</h2>
+<p id="submissionStatus"></p>
+<button onclick="scoreRound()">CALCULATE SCORES</button>
+</div>
+
+<div class="card">
+<button class="secondary" onclick="refreshGame()">REFRESH</button>
+<button class="secondary hidden" id="finishButton"
+onclick="finishGame()">FINISH GAME</button>
+<button class="secondary hidden" id="restartButton"
+onclick="restartGame()">RESTART GAME</button>
+</div>
+
 </section>
+</main>
 
 <script>
-let player="",room="",letter="",timer=null,seconds=15,roundStopped=false,score=0,round=0;
-const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-function createGame(){
- player=document.getElementById("playerName").value.trim();
- if(!player){alert("Enter your name first");return}
- room=Math.random().toString(36).substring(2,7).toUpperCase();
- startGame();
+const SUPABASE_URL = "https://ndxdeteagghzuwrtikkq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_W2_RPlFwxjWfn8fhW28c7A_t6-oicZ8";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let roomId = null;
+let gameState = null;
+let myId = null;
+let polling = null;
+
+function status(message){
+  document.getElementById("status").textContent = message;
 }
-function joinGame(){
- alert("Online joining will be enabled after we connect the multiplayer service.");
+
+async function setup(){
+  try{
+    let {data:{session}} = await db.auth.getSession();
+
+    if(!session){
+      const result = await db.auth.signInAnonymously();
+      if(result.error) throw result.error;
+    }
+
+    status("Connected! Create or join a room.");
+  }catch(e){
+    status("Connection error: " + e.message);
+  }
 }
-function startGame(){
- document.getElementById("home").classList.add("hidden");
- document.getElementById("game").classList.remove("hidden");
- document.getElementById("roomCode").textContent=room;
- document.getElementById("leaderboard").innerHTML='<div class="score"><span>'+player+'</span><b>'+score+' points</b></div>';
- makeLetters();
- startCallTimer();
+
+setup();
+
+async function createRoom(){
+  const name = document.getElementById("playerName").value.trim();
+
+  if(!name) return status("Enter your name first.");
+
+  try{
+    const {data,error} = await db.rpc("create_game_room",{
+      p_host_name:name
+    });
+
+    if(error) throw error;
+
+    const result = Array.isArray(data) ? data[0] : data;
+    roomId = result.new_room_id;
+
+    await enterGame();
+  }catch(e){
+    status(e.message);
+  }
 }
-function makeLetters(){
- const grid=document.getElementById("letters");
- grid.innerHTML="";
- alphabet.forEach(l=>{
- let b=document.createElement("button");
- b.textContent=l;b.className="letter";
- b.onclick=()=>callLetter(l);
- grid.appendChild(b);
- });
+
+async function joinRoom(){
+  const name = document.getElementById("playerName").value.trim();
+  const code = document.getElementById("roomCode").value.trim().toUpperCase();
+
+  if(!name || !code) return status("Enter your name and room code.");
+
+  try{
+    const {error} = await db.rpc("join_game_room",{
+      p_room_code:code,
+      p_player_name:name
+    });
+
+    if(error) throw error;
+
+    const {data:rooms,error:findError} = await db
+      .from("game_rooms")
+      .select("id")
+      .eq("room_code",code)
+      .limit(1);
+
+    if(findError) throw findError;
+    if(!rooms || !rooms.length) throw new Error("Room not found.");
+
+    roomId = rooms[0].id;
+    await enterGame();
+  }catch(e){
+    status(e.message);
+  }
 }
-function startCallTimer(){
- clearInterval(timer);seconds=15;
- document.getElementById("callTimer").textContent=seconds;
- timer=setInterval(()=>{
- seconds--;
- document.getElementById("callTimer").textContent=seconds;
- if(seconds<=0){clearInterval(timer);document.getElementById("status").textContent="Time up! Choose NEXT ROUND.";}
- },1000);
+
+async function enterGame(){
+  document.getElementById("lobby").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+
+  await refreshGame();
+
+  if(polling) clearInterval(polling);
+  polling = setInterval(refreshGame,2500);
 }
-function callLetter(l){
- if(roundStopped)return;
- clearInterval(timer);letter=l;
- document.getElementById("roundTitle").textContent="Letter: "+l+" — Answer now!";
- document.getElementById("status").textContent="Letter "+l+" called!";
- document.querySelectorAll(".letter").forEach(b=>b.disabled=true);
- seconds=45;
- document.getElementById("callTimer").textContent=seconds;
- timer=setInterval(()=>{
- seconds--;
- document.getElementById("callTimer").textContent=seconds;
- if(seconds<=0)stopRound();
- },1000);
+
+async function refreshGame(){
+  if(!roomId) return;
+
+  try{
+    const {data,error} = await db.rpc("get_game_state",{
+      p_room_id:roomId
+    });
+
+    if(error) throw error;
+
+    gameState = data;
+
+    const room = data.room;
+    const players = data.players || [];
+    const round = data.latest_round;
+    const me = players.find(p=>p.is_me);
+
+    if(!me) throw new Error("Player not found.");
+
+    myId = me.id;
+
+    document.getElementById("code").textContent = room.room_code;
+
+    document.getElementById("turn").textContent =
+      room.game_finished ? "GAME FINISHED" :
+      (players.find(p=>p.player_order===room.current_turn)?.player_name || "Waiting") + "'s turn";
+
+    document.getElementById("players").innerHTML = players.map(p=>
+      `<div class="player">
+      <span>${escapeText(p.player_name)} ${p.is_me?"(You)":""}</span>
+      <strong>${p.score} points</strong>
+      </div>`
+    ).join("");
+
+    document.getElementById("letters").innerHTML =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(letter=>
+        `<button class="${(room.used_letters||[]).includes(letter)?"used":""}"
+        ${(room.used_letters||[]).includes(letter)?"disabled":""}
+        onclick="callLetter('${letter}')">${letter}</button>`
+      ).join("");
+
+    const myTurn = me.player_order === room.current_turn;
+
+    document.getElementById("letterPanel").classList.toggle(
+      "hidden",!myTurn || room.round_active || room.game_finished
+    );
+
+    document.getElementById("letterDisplay").textContent =
+      round ? "Current letter: " + round.letter : "Waiting for a letter";
+
+    const activeRound = round && !round.scored;
+
+    document.getElementById("answerPanel").classList.toggle(
+      "hidden",!activeRound || room.game_finished
+    );
+
+    document.getElementById("scoringPanel").classList.toggle(
+      "hidden",!round || !round.stopped || round.scored
+    );
+
+    if(activeRound){
+      document.getElementById("answerLetter").textContent = round.letter;
+
+      document.getElementById("stopButton").classList.toggle(
+        "hidden",round.stopped || round.caller_id !== myId
+      );
+
+      document.getElementById("submissionStatus").textContent =
+        Object.keys(round.answers||{}).length +
+        " players have submitted.";
+    }
+
+    document.getElementById("finishButton").classList.toggle(
+      "hidden",me.player_order !== 1 || room.game_finished
+    );
+
+    document.getElementById("restartButton").classList.toggle(
+      "hidden",me.player_order !== 1 || !room.game_finished
+    );
+
+    status("Game connected. Updates automatically.");
+
+  }catch(e){
+    status(e.message);
+  }
 }
-function stopRound(){
- if(roundStopped)return;
- roundStopped=true;clearInterval(timer);
- document.getElementById("status").textContent="ROUND STOPPED!";
- document.querySelectorAll(".category input").forEach(i=>i.disabled=true);
+
+function escapeText(value){
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
 }
-function submitAnswers(){
- if(!letter){alert("Choose a letter first");return}
- stopRound();
- let ids=["nameAnswer","placeAnswer","animalAnswer","foodAnswer"];
- let answers=ids.map(id=>document.getElementById(id).value.trim());
- let points=0;
- answers.forEach(a=>{
- if(a && a.toUpperCase().startsWith(letter))points+=10;
- });
- score+=points;
- document.getElementById("leaderboard").innerHTML='<div class="score"><span>'+player+'</span><b>'+score+' points</b></div>';
- alert("You earned "+points+" points this round!");
+</script>
+<script>
+async function callLetter(letter){
+  try{
+    const {error} = await db.rpc("call_game_letter",{
+      p_room_id:roomId,
+      p_letter:letter
+    });
+    if(error) throw error;
+    await refreshGame();
+  }catch(e){status(e.message);}
 }
-function nextRound(){
- round++;roundStopped=false;letter="";
- document.querySelectorAll(".category input").forEach(i=>{i.value="";i.disabled=false});
- document.getElementById("status").textContent="Choose a letter";
- document.getElementById("roundTitle").textContent="Round "+(round+1)+" — Answer the categories";
- document.querySelectorAll(".letter").forEach(b=>b.disabled=false);
- startCallTimer();
+
+async function stopRound(){
+  const round = gameState.latest_round;
+  if(!round) return;
+
+  try{
+    const {error} = await db.rpc("stop_game_round",{
+      p_room_id:roomId,
+      p_round_id:round.id
+    });
+    if(error) throw error;
+    await refreshGame();
+  }catch(e){status(e.message);}
+}
+
+async function submitAnswers(){
+  const round = gameState.latest_round;
+  if(!round) return;
+
+  const answers = {
+    name:document.getElementById("nameAnswer").value.trim(),
+    place:document.getElementById("placeAnswer").value.trim(),
+    animal:document.getElementById("animalAnswer").value.trim(),
+    food:document.getElementById("foodAnswer").value.trim()
+  };
+
+  try{
+    const {error} = await db.rpc("submit_game_answers",{
+      p_room_id:roomId,
+      p_round_id:round.id,
+      p_answers:answers
+    });
+    if(error) throw error;
+
+    status("Your answers have been submitted!");
+    await refreshGame();
+  }catch(e){status(e.message);}
+}
+
+async function scoreRound(){
+  const round = gameState.latest_round;
+  if(!round) return;
+
+  try{
+    const {error} = await db.rpc("score_game_round",{
+      p_room_id:roomId,
+      p_round_id:round.id
+    });
+    if(error) throw error;
+
+    status("Scores updated!");
+    await refreshGame();
+  }catch(e){status(e.message);}
+}
+
+async function finishGame(){
+  try{
+    const {error} = await db.rpc("finish_game",{
+      p_room_id:roomId
+    });
+    if(error) throw error;
+    await refreshGame();
+  }catch(e){status(e.message);}
+}
+
+async function restartGame(){
+  try{
+    const {error} = await db.rpc("restart_game",{
+      p_room_id:roomId
+    });
+    if(error) throw error;
+    await refreshGame();
+  }catch(e){status(e.message);}
 }
 </script>
 </body>
 </html>
-
