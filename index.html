@@ -148,6 +148,7 @@ let roomId = null;
 let gameState = null;
 let myId = null;
 let polling = null;
+let displayedRoundId = null;
 
 function status(message){
   document.getElementById("status").textContent = message;
@@ -245,6 +246,15 @@ async function refreshGame(){
     const room = data.room;
     const players = data.players || [];
     const round = data.latest_round;
+    if(round && round.id !== displayedRoundId){
+  displayedRoundId = round.id;
+
+  document.getElementById("nameAnswer").value = "";
+  document.getElementById("placeAnswer").value = "";
+  document.getElementById("animalAnswer").value = "";
+  document.getElementById("foodAnswer").value = "";
+  document.getElementById("thingAnswer").value = "";
+      }
     const me = players.find(p=>p.is_me);
 
     if(!me) throw new Error("Player not found.");
